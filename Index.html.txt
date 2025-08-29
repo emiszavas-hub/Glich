@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <title>PIN Apsauga</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; text-align: center; }
+    #error { color: red; display: none; margin-top: 10px; }
+    #timerContainer { display: none; margin-top: 20px; }
+    #progressBar { width: 100%; background: #e0e0e0; height: 30px; border-radius: 5px; }
+    #progress { height: 100%; width: 0; background: #4caf50; border-radius: 5px; }
+    #secret { display: none; margin-top: 20px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+
+  <h2>Įveskite 8 skaitmenų PIN</h2>
+  <input type="password" id="pinInput" maxlength="8" placeholder="12345678" />
+  <button id="checkBtn">Patikrinti</button>
+  <div id="error">PIN Error</div>
+
+  <div id="timerContainer">
+    <div id="progressBar"><div id="progress"></div></div>
+    <div id="timeLeft">15:00</div>
+  </div>
+
+  <div id="secret"></div>
+
+  <script>
+    const PIN = "13132123";                // čia jūsų PIN
+    const SECRET_TEXT = `
+Apibendrinta informacija iš PDA GN-5.21-1991-22
+Abonentas - Glich
+Žinutės - ištrinta
+Sąskaitos balansas - 0
+
+Užrašų knygelė:
+[2023-02-09] Monolitas manęs negali paveikti, greičiauisiai dėl atminties spragų;
+{........
+[2023-02-09] Adepto programoje buvome dviese su Vingriu. Turiu jį stebėti, sekti jo būklę.
+[2023-07-22] Turiu darytis priminimus. Kitaip viską pamiršiu.
+[2023-09-07] Vingrys elgiasi adekvačiai, monolito įtaka nestebima. 
+{........
+{........
+{........
+[2023-09-30] Turiu saugoti varžtą ant kaklo. Ant jo šio PDA pin kodas.
+{........
+[2024-12-14] Jeigu prarasčiau savo stash dekoderius, pusę kopijų palikau pas Vaiduoklį. Jeigu prarasčiau varžtą, pusė pin irgi pas jį.
+[2025-07-09] Pabudau ligoninėje, patekau su Vingriu. Reikia išsiaiškinti kas nutiko.
+[2025-07-12] Jeigu prarasčiau savo stash dekoderius, pusę kopijų palikau pas Vingrį. Jeigu prarasčiau varžtą, pusė pin irgi pas jį.
+[2025-08-28] Vaiduoklis - blogas žmogus. Ieško kažkokios info susijusios su monolitu. Bandė manimi atsikratyti. Vengti jo bet kokia kaina.
+[2025-09-07] Reikia surasti anomaliją "Sielos balsas".
+[2025-09-11] Reikia susirasti antrą žmogų, su kuo eiti į anomaliją "Sielos Balsas"
+{........
+{........
+
+
+Error:1
+GPS Error (posible teleport anomaly)
+[2025-06-02] 14:52:16 ---> 55.186520, 24.706862
+[2025-06-02] 14:52:14 ---> 55.192926, 24.765065
+`;  // 
+    const DURATION = 900;                  // 15 min = 900 s
+
+    const pinInput = document.getElementById("pinInput");
+    const checkBtn = document.getElementById("checkBtn");
+    const errorDiv = document.getElementById("error");
+    const timerContainer = document.getElementById("timerContainer");
+    const progress = document.getElementById("progress");
+    const timeLeft = document.getElementById("timeLeft");
+    const secretDiv = document.getElementById("secret");
+
+    checkBtn.addEventListener("click", () => {
+      if (pinInput.value === PIN) {
+        errorDiv.style.display = "none";
+        pinInput.style.display = "none";
+        checkBtn.style.display = "none";
+        timerContainer.style.display = "block";
+        startTimer(DURATION);
+      } else {
+        errorDiv.style.display = "block";
+      }
+    });
+
+    function startTimer(seconds) {
+      let remaining = seconds;
+      const interval = setInterval(() => {
+        const m = String(Math.floor(remaining/60)).padStart(2,"0");
+        const s = String(remaining%60).padStart(2,"0");
+        timeLeft.textContent = `${m}:${s}`;
+        progress.style.width = ((seconds-remaining)/seconds*100) + "%";
+        if (--remaining < 0) {
+          clearInterval(interval);
+          timerContainer.style.display = "none";
+          secretDiv.textContent = SECRET_TEXT;
+          secretDiv.style.display = "block";
+        }
+      }, 1000);
+    }
+  </script>
+
+</body>
+</html>
