@@ -1,34 +1,107 @@
 <!DOCTYPE html>
 <html lang="lt">
 <head>
-  <meta charset="UTF-8" />
-  <title>PIN Apsauga</title>
+  <meta charset="UTF-8">
+  <title>PDA GN-5.21-1991-22</title>
   <style>
-    body { font-family: Arial, sans-serif; padding: 20px; text-align: center; }
-    #error { color: red; display: none; margin-top: 10px; }
-    #timerContainer { display: none; margin-top: 20px; }
-    #progressBar { width: 100%; background: #e0e0e0; height: 30px; border-radius: 5px; }
-    #progress { height: 100%; width: 0; background: #4caf50; border-radius: 5px; }
-    #secret { display: none; margin-top: 20px; white-space: pre-wrap; }
+    body {
+      background-color: #000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .pda-screen {
+      width: 600px;
+      height: 700px;
+      background-color: #111;
+      border: 8px solid #00ff99;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 0 20px #00ff99;
+      font-family: 'Courier New', monospace;
+      color: #00ff99;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .pda-header {
+      text-align: center;
+      font-size: 20px;
+      margin-bottom: 20px;
+      border-bottom: 1px dashed #00ff99;
+      padding-bottom: 10px;
+    }
+
+    input, button {
+      background-color: #222;
+      color: #00ff99;
+      border: 1px solid #00ff99;
+      padding: 8px;
+      margin-top: 10px;
+      width: 100%;
+      font-size: 16px;
+    }
+
+    #countdown {
+      margin-top: 10px;
+      color: #ffcc00;
+      font-weight: bold;
+    }
+
+    #hiddenData {
+      display: none;
+      white-space: pre-wrap;
+      margin-top: 20px;
+      border-top: 1px dashed #00ff99;
+      padding-top: 10px;
+    }
+
+    #progressBar {
+      width: 100%;
+      height: 20px;
+      background-color: #222;
+      border: 1px solid #00ff99;
+      margin-top: 10px;
+    }
+
+    #progressFill {
+      height: 100%;
+      width: 0%;
+      background-color: #00ff99;
+    }
+
+    #analyzing {
+      margin-top: 10px;
+      font-weight: bold;
+      color: #00ff99;
+    }
+
+    .blink {
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      0% { opacity: 1; }
+      50% { opacity: 0.3; }
+      100% { opacity: 1; }
+    }
   </style>
 </head>
 <body>
+  <div class="pda-screen">
+    <div class="pda-header">🧠 PDA GN-5.21-1991-22</div>
+    <p>Įveskite slaptažodį norėdami pradėti dekodavimą:</p>
+    <input type="password" id="passwordInput" placeholder="Slaptažodis">
+    <button onclick="unlock()">Atrakinimas</button>
 
-  <h2>Įveskite 8 skaitmenų PIN</h2>
-  <input type="password" id="pinInput" maxlength="8" placeholder="12345678" />
-  <button id="checkBtn">Patikrinti</button>
-  <div id="error">PIN Error</div>
+    <div id="analyzing" class="blink" style="display:none;">🔍 Analizuojama...</div>
+    <div id="countdown"></div>
+    <div id="progressBar"><div id="progressFill"></div></div>
 
-  <div id="timerContainer">
-    <div id="progressBar"><div id="progress"></div></div>
-    <div id="timeLeft">15:00</div>
-  </div>
-
-  <div id="secret"></div>
-
-  <script>
-    const PIN = "13132123";                // čia jūsų PIN
-    const SECRET_TEXT = `
+    <div id="hiddenData">
 Apibendrinta informacija iš PDA GN-5.21-1991-22
 Abonentas - Glich
 Žinutės - ištrinta
@@ -39,7 +112,7 @@ Užrašų knygelė:
 {........
 [2023-02-09] Adepto programoje buvome dviese su Vingriu. Turiu jį stebėti, sekti jo būklę.
 [2023-07-22] Turiu darytis priminimus. Kitaip viską pamiršiu.
-[2023-09-07] Vingrys elgiasi adekvačiai, monolito įtaka nestebima. 
+[2023-09-07] Vingrys elgiasi adekvačiai, monolito įtaka nestebima.
 {........
 {........
 {........
@@ -52,52 +125,44 @@ Užrašų knygelė:
 [2025-09-07] Reikia surasti anomaliją "Sielos balsas".
 [2025-09-11] Reikia susirasti antrą žmogų, su kuo eiti į anomaliją "Sielos Balsas"
 {........
-{........
-
 
 Error:1
 GPS Error (posible teleport anomaly)
 [2025-06-02] 14:52:16 ---> 55.186520, 24.706862
 [2025-06-02] 14:52:14 ---> 55.192926, 24.765065
-`;  // 
-    const DURATION = 900;                  // 15 min = 900 s
+    </div>
+  </div>
 
-    const pinInput = document.getElementById("pinInput");
-    const checkBtn = document.getElementById("checkBtn");
-    const errorDiv = document.getElementById("error");
-    const timerContainer = document.getElementById("timerContainer");
-    const progress = document.getElementById("progress");
-    const timeLeft = document.getElementById("timeLeft");
-    const secretDiv = document.getElementById("secret");
+  <audio id="successSound" src="https://www.soundjay.com/button/beep-07.wav" preload="auto"></audio>
 
-    checkBtn.addEventListener("click", () => {
-      if (pinInput.value === PIN) {
-        errorDiv.style.display = "none";
-        pinInput.style.display = "none";
-        checkBtn.style.display = "none";
-        timerContainer.style.display = "block";
-        startTimer(DURATION);
+  <script>
+    function unlock() {
+      const input = document.getElementById("passwordInput").value;
+      if (input === "13132123") {
+        document.getElementById("analyzing").style.display = "block";
+        const countdownDiv = document.getElementById("countdown");
+        const progressFill = document.getElementById("progressFill");
+        const totalSeconds = 15 * 60;
+        let elapsed = 0;
+
+        const timer = setInterval(() => {
+          elapsed++;
+          const percent = Math.floor((elapsed / totalSeconds) * 100);
+          progressFill.style.width = percent + "%";
+          countdownDiv.innerHTML = `⏳ Progresas: ${percent}%`;
+
+          if (elapsed >= totalSeconds) {
+            clearInterval(timer);
+            document.getElementById("analyzing").style.display = "none";
+            countdownDiv.innerHTML = "✅ Duomenys atrakinti.";
+            document.getElementById("hiddenData").style.display = "block";
+            document.getElementById("successSound").play();
+          }
+        }, 1000);
       } else {
-        errorDiv.style.display = "block";
+        alert("❌ Neteisingas slaptažodis.");
       }
-    });
-
-    function startTimer(seconds) {
-      let remaining = seconds;
-      const interval = setInterval(() => {
-        const m = String(Math.floor(remaining/60)).padStart(2,"0");
-        const s = String(remaining%60).padStart(2,"0");
-        timeLeft.textContent = `${m}:${s}`;
-        progress.style.width = ((seconds-remaining)/seconds*100) + "%";
-        if (--remaining < 0) {
-          clearInterval(interval);
-          timerContainer.style.display = "none";
-          secretDiv.textContent = SECRET_TEXT;
-          secretDiv.style.display = "block";
-        }
-      }, 1000);
     }
   </script>
-
 </body>
 </html>
